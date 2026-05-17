@@ -1,0 +1,18 @@
+# Study Validator Consent Form
+
+**Project**: Do Physical Laws Help LLMs Think?
+**Institution**: South Mediterranean University – MedTech
+**Course**: CS321 / Prompt Engineering
+
+## Purpose
+You are being asked to participate in a validation questionnaire for a set of physics prompts designed for Large Language Models.
+
+## Procedure
+You will rate 9 prompt templates on clarity, naturalness, and physics-specificity using a 7-point Likert scale.
+
+## Privacy & Data Usage
+- Your responses will be completely anonymised.
+- No personally identifiable information (PII) will be stored or published.
+- The aggregated results (mean, standard deviation, inter-rater reliability) will be published in our academic paper.
+
+By participating in this survey, you acknowledge that you understand the purpose of the study and consent to the use of your anonymised data.

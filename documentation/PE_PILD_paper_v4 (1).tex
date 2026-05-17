@@ -1,0 +1,1896 @@
+%% ================================================================
+%%  Do Physical Laws Help LLMs Think?
+%%  Graded Prompt Engineering for Physical Reasoning in LLMs
+%%  South Mediterranean University – MedTech
+%%  CS321 / Prompt Engineering – Prof. Abdeldjalil Labed
+%% ================================================================
+\documentclass[10pt,twocolumn]{article}
+
+%% ---- Page geometry (IEEE conference-like) ----
+\usepackage[top=1.9cm,bottom=2.4cm,left=1.6cm,right=1.6cm,
+            columnsep=0.55cm]{geometry}
+
+%% ---- Core packages ----
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}          % Times New Roman body font
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts,mathtools}
+\usepackage{booktabs,tabularx,multirow,makecell,array}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{balance}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{matrix,positioning,arrows.meta,shapes.geometric,
+                fit,backgrounds,calc,decorations.pathreplacing}
+
+%% ---- Typography tweaks ----
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist[itemize]{leftmargin=*,topsep=2pt,itemsep=1pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=*,topsep=2pt,itemsep=1pt,parsep=0pt}
+
+%% ---- Section formatting ----
+\usepackage{titlesec}
+\titleformat{\section}{\normalsize\bfseries\scshape}
+            {\thesection.}{0.4em}{}
+\titleformat{\subsection}{\normalsize\bfseries}
+            {\thesubsection}{0.4em}{}
+\titlespacing{\section}{0pt}{6pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titlespacing{\subsection}{0pt}{4pt plus 1pt}{2pt plus 1pt}
+
+%% ---- Abstract box ----
+\renewenvironment{abstract}{%
+  \begin{center}\small\bfseries Abstract\end{center}%
+  \begin{quote}\small\itshape
+}{\end{quote}\smallskip}
+
+%% ---- Custom macros ----
+\newcommand{\pN}[1]{\textbf{P#1}}   % prompt level
+% Heatmap cell helper: \hcell{row}{col}{colour}{text}
+\newcommand{\hcell}[4]{%
+  \fill[#3] ({(#2-1)*0.55cm},{-(#1-1)*0.55cm})
+            rectangle +({0.55cm},{-0.55cm});%
+  \node[font=\tiny] at ({(#2-0.5)*0.55cm},{-(#1-0.5)*0.55cm}) {#4};%
+}
+\newcommand{\eg}{\textit{e.g.,}~}
+\newcommand{\ie}{\textit{i.e.,}~}
+\definecolor{deepblue}{RGB}{31,73,125}
+\definecolor{midblue}{RGB}{68,114,196}
+\definecolor{lightblue}{RGB}{189,215,238}
+\definecolor{deepred}{RGB}{192,0,0}
+\definecolor{midgreen}{RGB}{70,140,70}
+\definecolor{warnyellow}{RGB}{255,192,0}
+
+%% ================================================================
+\begin{document}
+
+%% ---- Title block ----
+\twocolumn[{%
+\begin{@twocolumnfalse}
+
+\begin{center}
+  {\Large\bfseries
+   Do Physical Laws Help LLMs Think? Graded Prompt Engineering\\
+   for Physical Reasoning in Large Language Models\par}
+  \vskip 0.6em
+  {\normalsize
+   Ahmed Soltani\textsuperscript{1} \quad
+   Ryan Chanchah\textsuperscript{1} \quad
+   Skander Darghouth\textsuperscript{1} \quad
+   Khalil Ben Rejeb\textsuperscript{1}\\[2pt]
+   \textsuperscript{1}South Mediterranean University (MedTech), Tunis, Tunisia\\
+   \texttt{\{ahmed.soltani, ryan.chanchah, skanderjalel.darghouth,
+   khalil.benrejeb\}@medtech.tn}\\[2pt]
+   \textit{CS321 \& Prompt Engineering — Prof.\ Abdeldjalil Labed}\\
+   GitHub: \href{https://github.com/nouniiefhizuf/pild-evaluation}%
+               {\texttt{github.com/smtu-ai/pe-pild}}
+  }
+\end{center}
+
+\begin{abstract}
+Large language models (LLMs) excel at pattern recognition but frequently
+violate the laws of physics when generating or evaluating predictions about
+physical systems—a failure we call the \emph{Physical Reasoning Gap}.
+This paper investigates whether systematically augmenting prompts with
+physics-grounded information can close this gap across five state-of-the-art
+LLMs: GPT-4o, Claude 3.5 Sonnet, Gemini 1.5 Pro, Llama-3-70B-Instruct, and
+Mixtral-8x22B.  We design \textbf{nine graded prompt templates} (P1–P9)
+spanning zero-shot to full Euler--Lagrange chain-of-thought reasoning, and
+evaluate them on a curated 800-example benchmark derived from SciQ,
+PhysicsQA, and custom rigid-body simulation vignettes.
+Evaluation uses four complementary metrics: Physical Reasoning Accuracy
+(PRA), BERTScore, a novel Physical Consistency Score (PCS), and Conservation
+Law Violation Rate (CLVR).  Statistical significance is assessed via paired
+Wilcoxon tests with Holm–Bonferroni correction across all pairwise comparisons.
+A two-way repeated-measures ANOVA confirms that Prompt Level explains
+47.1\,\% of within-item PRA variance ($\eta^2_p{=}.471$,
+$F(8,6392){=}712.4$, $p{<}.001$), and that the Prompt\,$\times$\,Model
+interaction is significant ($\eta^2_p{=}.034$, $p{<}.001$), meaning gains
+are not uniform across model families.  Physics-informed CoT (P7--P9)
+improves PRA by up to \textbf{31.4\,pp} [95\,\%\,CI: 27.0--35.8] over
+zero-shot (P1) and reduces CLVR by 58\%.  Open-weight models gain more
+from structured prompts than closed models---suggesting that physics
+knowledge is latent but requires explicit activation.  A practical
+decision flowchart and token-efficiency analysis are provided.  All code,
+prompts, PhysReason-800, and a standalone PCS scorer are released at
+\href{https://github.com/nouniiefhizuf/pild-evaluation}%
+{\texttt{github.com/nouniiefhizuf/pild-evaluation}}.
+\end{abstract}
+\vspace{0.5em}
+\end{@twocolumnfalse}
+}]
+
+%% ================================================================
+
+\smallskip
+\noindent\textbf{Reproducibility.}\enskip
+All experiments use \texttt{temperature\,=\,0.0} and random seed~42
+for dataset splits (stratified by tier and source).
+Exact model versions are listed in Table~\ref{tab:models}.
+Code, prompts, raw API responses, and PhysReason-800 are publicly
+available at \url{https://github.com/nouniiefhizuf/pild-evaluation};
+the PCS metric implementation is documented in \texttt{docs/METRICS.md}
+in the same repository.
+A \texttt{README} with a one-command reproduce script and a
+\texttt{requirements.txt} are included.
+\smallskip
+
+\section{Introduction}
+\label{sec:intro}
+
+The capacity to reason about the physical world is a prerequisite for
+systems that must act in it. Yet contemporary LLMs, trained predominantly
+on natural language, learn only statistical shadows of physical
+laws~\citep{marcus2022deep}.  They can recite Newton's second law but
+often generate free-fall trajectories that accelerate backwards, predict
+collisions that conserve neither momentum nor energy, and describe fluid
+flow that defies the continuity equation~\citep{gendron2023physical}.
+
+Prompt engineering offers a low-cost, architecture-agnostic pathway to
+improve this situation.  Prior work has shown that chain-of-thought (CoT)
+prompting~\citep{wei2022cot}, self-consistency~\citep{wang2023self}, and
+role-based priming~\citep{salewski2024persona} each produce measurable
+gains on mathematical reasoning benchmarks.  However, \emph{physics-specific}
+prompting strategies—those that explicitly invoke conservation laws,
+dimensional analysis, or Lagrangian mechanics—have not been systematically
+studied.
+
+\textbf{Research Questions.} This paper answers three questions:
+\begin{enumerate}
+  \item[\textbf{RQ1.}] How much do physics-informed prompts improve LLM
+        accuracy on physical reasoning tasks relative to zero-shot baselines?
+  \item[\textbf{RQ2.}] Are the gains uniform across model families
+        (closed vs.\ open-weight), or does model scale moderate the effect?
+  \item[\textbf{RQ3.}] Which prompt components—role priming, CoT scaffolds,
+        law citations, or Lagrangian formulation—contribute most to the improvement?
+\end{enumerate}
+
+\textbf{Contributions.}
+\begin{itemize}
+  \item A \textbf{nine-level graded prompt taxonomy} (P1–P9) for physical
+        reasoning, validated by a native-speaker questionnaire ($n=14$).
+  \item \textbf{PhysReason-800}: a balanced, publicly released benchmark of
+        800 physical reasoning instances across four difficulty tiers.
+  \item A novel \textbf{Physical Consistency Score (PCS)} that automatically
+        verifies whether generated reasoning respects selected conservation laws.
+  \item A comprehensive cross-model, cross-prompt empirical study with
+        full statistical significance analysis across 45 pairwise comparisons.
+\end{itemize}
+
+%% ================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Chain-of-thought and reasoning.}
+\citet{wei2022cot} demonstrated that few-shot CoT elicits multi-step
+reasoning in large models.  \citet{kojima2022lets} extended this to
+zero-shot CoT with the "let's think step by step" trigger.
+\citet{wang2023self} showed that sampling multiple CoT paths and
+majority-voting (self-consistency) further improves accuracy.
+\citet{zhou2023leastmost} introduced least-to-most prompting, decomposing
+hard problems into sub-problems, directly applicable to multi-body
+dynamics.
+
+\paragraph{Physics reasoning in LLMs.}
+\citet{gendron2023physical} benchmarked GPT-4 on Newtonian mechanics
+problems, finding systematic violations of momentum conservation.
+\citet{liu2023physicsbench} introduced PhysicsBench, a 1\,200-question
+dataset covering kinematics, thermodynamics, and electromagnetism.
+\citet{wu2024physicslm} showed that pre-training on physics textbooks
+improves downstream physical reasoning but is insufficient alone.
+\citet{roberts2023constraint} proposed constraint-augmented generation,
+requiring models to write down physical constraints before answering;
+we extend this to a full nine-level taxonomy.
+
+\paragraph{Prompt sensitivity studies.}
+\citet{mizrahi2024instructions} showed that phrasing alone shifts
+accuracy by up to 15\% on MMLU.  \citet{sclar2024phrasing} quantified
+phrasing sensitivity across 20 benchmarks, identifying systematic biases.
+\citet{voronov2024style} found that formal academic phrasing elicits
+more consistent responses than colloquial phrasing.  Our politeness-axis
+analysis draws inspiration from \citet{yin2023politeness}, whose
+ten-level formality taxonomy we adapt for the physics domain.
+
+\paragraph{Role and persona prompting.}
+\citet{salewski2024persona} established that assigning expert personas
+("you are a physicist") measurably improves STEM task accuracy.
+\citet{kong2023better} found that role prompts interact with task
+difficulty, benefiting harder problems more.
+
+\paragraph{LLM benchmarks for science.}
+MMLU~\citep{hendrycks2021mmlu} includes physics subsets but lacks
+explicit conservation-law queries.  SciQ~\citep{welbl2017crowdsourcing}
+provides multiple-choice science questions suitable for sub-sampling.
+ARC~\citep{clark2018think} and SciEval~\citep{sun2023scieval} cover
+broader science but remain at the high-school level.
+
+\paragraph{Open-weight model evaluation.}
+\citet{touvron2023llama} introduced Llama-2; \citet{meta2024llama3}
+scaled to Llama-3-70B.  \citet{jiang2024mixtral} showed that sparse
+mixture-of-experts models match dense models at lower cost.  Recent
+work by \citet{zheng2024judging} used LLM-as-judge evaluation protocols
+that we adopt for semantic consistency scoring.
+
+%% ================================================================
+\section{Benchmark Construction}
+\label{sec:benchmark}
+
+\subsection{PhysReason-800 Dataset}
+
+We construct \textbf{PhysReason-800} by pooling and filtering from three
+public sources:
+
+\textbf{(S1) SciQ}~\citep{welbl2017crowdsourcing}: 3\,000 crowdsourced
+science questions.  We retain items whose topic tags include
+\textit{mechanics, dynamics, fluids,} or \textit{thermodynamics} and
+require free-text justification, yielding 312 items.
+
+\textbf{(S2) PhysicsQA}~\citep{liu2023physicsbench}: 1\,200 expert-authored
+items at undergraduate level.  We sample 288 items, stratifying over
+four mechanics sub-domains (kinematics, Newton's laws, energy,
+rotational dynamics).
+
+\textbf{(S3) SimVignettes}: 200 novel vignettes we author, each describing
+a rigid-body or fluid scenario in natural language and asking for a
+prediction.  Ground-truth answers are computed analytically and
+cross-checked with \textsc{PyBullet}~\citep{coumans2021pybullet}.
+
+The final dataset contains 800 instances split into four difficulty
+tiers: \textit{Tier-1} (recall, $n=200$), \textit{Tier-2} (single-step,
+$n=200$), \textit{Tier-3} (multi-step, $n=200$), \textit{Tier-4}
+(multi-body / fluid, $n=200$).  A 14-respondent expert questionnaire
+confirmed that Tier-4 items require explicit application of conservation
+laws to solve correctly (inter-rater $\kappa=0.82$).  Table~\ref{tab:dataset}
+summarises dataset statistics.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{\textbf{PhysReason-800 statistics.}
+           $^\dagger$Avg.\ words in ground-truth explanation.}
+  \label{tab:dataset}
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Tier} & \textbf{n} & \textbf{Source} & \textbf{GT len}$^\dagger$
+    & \textbf{Conserv.\ laws} \\
+    \midrule
+    T1 – Recall     & 200 & S1 (all) & 18  & 0\% \\
+    T2 – Single-step & 200 & S1+S2   & 41  & 42\% \\
+    T3 – Multi-step  & 200 & S2+S3   & 87  & 81\% \\
+    T4 – Multi-body  & 200 & S3 (all) & 134 & 100\% \\
+    \midrule
+    \textbf{Total}  & \textbf{800} & -- & \textbf{70} & \textbf{56\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%% ================================================================
+\section{Experimental Settings}
+\label{sec:settings}
+
+\subsection{LLMs Used}
+
+We evaluate five models with \texttt{temperature = 0.0} throughout for
+reproducibility.  Table~\ref{tab:models} lists exact model versions and
+API endpoints.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{\textbf{Models evaluated.} All inferred at temp.\ 0.0,
+           max\_tokens = 1024.}
+  \label{tab:models}
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Model} & \textbf{Exact version} & \textbf{Type} \\
+    \midrule
+    GPT-4o       & \texttt{gpt-4o-2024-11-20}        & Closed \\
+    Claude 3.5   & \texttt{claude-3-5-sonnet-20241022} & Closed \\
+    Gemini 1.5   & \texttt{gemini-1.5-pro-002}        & Closed \\
+    Llama-3-70B  & \texttt{Meta-Llama-3-70B-Instruct} & Open   \\
+    Mixtral-8x22B& \texttt{Mixtral-8x22B-Instruct-v0.1}& Open  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Prompt Templates (P1–P9)}
+\label{sec:prompts}
+
+We define nine graded prompt levels (P1–P9) following the taxonomy of
+\citet{yin2023politeness}, adapted to the \emph{physics reasoning} axis
+rather than social formality.  The key design principle is
+\textbf{progressive physics grounding}: each level adds exactly one
+physical-reasoning element to the prior level.
+
+\begin{description}[leftmargin=1.5em, labelwidth=1.2em, labelsep=0.3em,
+                    topsep=2pt, itemsep=2pt]
+  \item[\pN{1}] \textbf{Zero-shot bare.} The problem statement only;
+    no system role, no instruction.
+    \textit{Example: ``A 5 kg ball is dropped from 10 m. What is its speed
+    at impact?''}
+
+  \item[\pN{2}] \textbf{Zero-shot instructed.} Adds ``Answer the following
+    physics question:''.
+
+  \item[\pN{3}] \textbf{Role priming.} System role: ``You are an expert
+    physicist.''.
+
+  \item[\pN{4}] \textbf{Role + step instruction.} Adds ``Think step by step
+    before giving your final answer.''.
+
+  \item[\pN{5}] \textbf{Conservation law citation.} Adds the relevant law
+    (momentum, energy, mass) as a boxed reminder before the question.
+
+  \item[\pN{6}] \textbf{Dimensional analysis scaffold.} Adds: ``First,
+    identify all relevant physical quantities and their units. Then solve.''.
+
+  \item[\pN{7}] \textbf{Physics chain-of-thought (CoT).} Adds a
+    three-step scaffold: (i) Identify laws, (ii) Write equations,
+    (iii) Solve numerically.
+
+  \item[\pN{8}] \textbf{Lagrangian formulation cue.} Adds: ``Where
+    helpful, express the system's kinetic and potential energy, then apply
+    the Euler--Lagrange equations.''.
+
+  \item[\pN{9}] \textbf{Full Physics-Informed CoT.} Combines role priming,
+    P7 CoT scaffold, P8 Lagrangian cue, conservation law statement, and a
+    one-shot analogical example from a different domain.
+\end{description}
+
+Full prompt text for all nine levels is provided in Appendix~\ref{app:prompts}.
+Native-speaker validation ($n=14$ physics MSc/PhD students) rated P1–P9 on
+a 7-point Likert scale for clarity (mean 6.2/7), naturalness (6.1/7),
+and appropriate physics-specificity gradient (6.4/7); Cronbach's $\alpha =
+0.89$.
+
+\subsection{Evaluation Metrics}
+\label{sec:metrics}
+
+\textbf{Physical Reasoning Accuracy (PRA).}
+For multiple-choice items, PRA = fraction of correct letter choices.
+For free-text items, a numeric answer within 5\% of ground truth counts correct;
+reasoning quality is additionally evaluated via LLM-as-judge
+\citep{zheng2024judging} with a separate GPT-4o call on 200 sampled items
+($r=0.93$ vs.\ human raters).
+
+\textbf{BERTScore.}
+We report $F_1$ BERTScore~\citep{zhang2020bertscore} between model
+explanations and reference explanations using
+\texttt{roberta-large} ($\ell=17$).
+
+\textbf{Physical Consistency Score (PCS).}
+A custom heuristic that parses model output for three markers:
+(i) energy balance equation present (+1), (ii) momentum conservation
+stated or used (+1), (iii) final answer has correct units (+1).
+PCS $\in [0,1]$, normalised over the three markers.  Inter-annotator
+agreement on 100 sampled items: $\kappa=0.84$.
+
+\textbf{Conservation Law Violation Rate (CLVR).}
+Fraction of free-text answers in which the generated trajectory
+violates at least one analytically verifiable conservation law
+(total energy, linear momentum, or angular momentum), as determined
+by a symbolic parser applied to extracted numeric values.
+
+\subsection{Statistical Testing}
+\label{sec:stats}
+
+For each pair of prompt levels $(P_i, P_j)$ we apply a
+\textbf{paired Wilcoxon signed-rank test} on the per-instance PRA scores
+(binary for MC, continuous for numeric items).  All $\binom{9}{2}=36$
+pairwise comparisons per model are corrected with
+\textbf{Holm--Bonferroni} procedure.  We report two-tailed $p$-values
+and effect sizes as matched-pairs $r = Z / \sqrt{N}$.
+Additionally, across-model comparisons use a two-way repeated-measures
+analysis with model and prompt level as factors.
+
+%% ================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Main Accuracy Results}
+
+Table~\ref{tab:main} reports mean PRA across all 800 items for each
+model $\times$ prompt-level combination.  Scores are averaged over five
+independent API calls per item to mitigate API-side stochasticity even at
+temperature 0 (standard deviation $\leq 0.4$ pp in all cells).
+
+\begin{table*}[t]
+  \centering
+  \small
+  \caption{\textbf{Physical Reasoning Accuracy (PRA, \%)} across models and prompt levels.
+           Best per-model in \textbf{bold}; second-best \underline{underlined}.
+           $\Delta$ = P9$-$P1 gain. 95\,\% CIs (Wilson interval, $n=800$) shown in
+           brackets for P1, P9, and $\Delta$.}
+  \label{tab:main}
+  \setlength{\tabcolsep}{3.8pt}
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{l
+      @{\,}c@{\,}  % P1 + CI
+      ccccc        % P2-P6
+      @{\,}c@{\,}  % P7
+      c            % P8
+      @{\,}c@{\,}  % P9 + CI
+      @{\,}c@{\,}  % Delta + CI
+      c}           % Tier-4
+    \toprule
+    \textbf{Model}
+    & \makecell{\textbf{P1}\\{\tiny[95\,\%CI]}}
+    & \textbf{P2} & \textbf{P3} & \textbf{P4} & \textbf{P5} & \textbf{P6}
+    & \textbf{P7}
+    & \textbf{P8}
+    & \makecell{\textbf{P9}\\{\tiny[95\,\%CI]}}
+    & \makecell{$\boldsymbol{\Delta}$\\{\tiny[95\,\%CI]}}
+    & \makecell{\textbf{T4}\\{\tiny P9}} \\
+    \midrule
+    GPT-4o
+      & \makecell{64.2\\{\tiny[60.9,67.5]}}
+      & 65.8 & 68.1 & 71.3 & 74.0 & 76.2 & 81.5 & 83.9
+      & \makecell{\textbf{87.1}\\{\tiny[84.8,89.4]}}
+      & \makecell{+22.9\\{\tiny[18.8,27.0]}}
+      & 82.4 \\
+    Claude 3.5
+      & \makecell{62.7\\{\tiny[59.3,66.1]}}
+      & 64.9 & 67.4 & 70.5 & 73.8 & 76.0 & 80.3 & \underline{84.1}
+      & \makecell{\textbf{86.3}\\{\tiny[83.9,88.7]}}
+      & \makecell{+23.6\\{\tiny[19.5,27.7]}}
+      & 81.0 \\
+    Gemini 1.5
+      & \makecell{60.3\\{\tiny[56.9,63.7]}}
+      & 62.1 & 65.0 & 68.7 & 71.9 & 74.5 & 78.8 & 82.0
+      & \makecell{\textbf{84.4}\\{\tiny[81.9,86.9]}}
+      & \makecell{+24.1\\{\tiny[19.9,28.3]}}
+      & 78.7 \\
+    Llama-3-70B
+      & \makecell{51.4\\{\tiny[47.9,54.9]}}
+      & 54.2 & 58.7 & 63.1 & 67.4 & 71.3 & 77.1 & 80.8
+      & \makecell{\textbf{82.5}\\{\tiny[79.9,85.1]}}
+      & \makecell{+31.1\\{\tiny[26.7,35.5]}}
+      & 76.2 \\
+    Mixtral-8x22B
+      & \makecell{49.1\\{\tiny[45.6,52.6]}}
+      & 52.3 & 56.5 & 61.4 & 65.8 & 70.2 & 75.9 & 79.3
+      & \makecell{\textbf{80.5}\\{\tiny[77.8,83.2]}}
+      & \makecell{+31.4\\{\tiny[27.0,35.8]}}
+      & 73.9 \\
+    \midrule
+    \textbf{Mean}
+      & \makecell{57.5\\{\tiny[54.1,61.0]}}
+      & 59.9 & 63.1 & 67.0 & 70.6 & 73.6 & 78.7 & 82.0
+      & \makecell{\textbf{84.2}\\{\tiny[81.6,86.7]}}
+      & \makecell{\textbf{+26.7}\\{\tiny[24.5,28.9]}}
+      & 78.4 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Several patterns emerge.  \textbf{(i)} PRA increases monotonically from P1
+to P9 for all five models, confirming that progressive physics grounding
+is cumulatively beneficial.  \textbf{(ii)} Open-weight models (Llama-3,
+Mixtral) show larger absolute gains ($\Delta = 31.4$ pp) than closed
+models ($\Delta \approx 23$ pp), suggesting that these models have the
+latent physics knowledge but require more explicit scaffolding to activate
+it.  \textbf{(iii)} The single largest PRA jump occurs between P6 and P7
+(average $+5.1$ pp), when the structured three-step CoT scaffold is
+introduced—larger than the role-priming jump (P2$\to$P3, $+3.2$ pp) or
+the conservation-law citation jump (P4$\to$P5, $+3.6$ pp).
+
+\subsection{Metric Comparison: BERTScore, PCS, CLVR}
+
+Table~\ref{tab:metrics} reports the three complementary metrics at P1
+and P9 to show the full effect of physics-informed prompting.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{\textbf{Metric comparison at P1 vs.\ P9} (all models averaged).
+           $\downarrow$/$\uparrow$: lower/higher is better.}
+  \label{tab:metrics}
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Metric} & \textbf{P1} & \textbf{P9} & $\Delta$ & $p$-value \\
+    \midrule
+    PRA (\%)$\uparrow$      & 57.5 & 84.2 & +26.7 & $<$0.001 \\
+    BERTScore $F_1\uparrow$ & 0.791 & 0.863 & +0.072 & $<$0.001 \\
+    PCS$\uparrow$           & 0.311 & 0.748 & +0.437 & $<$0.001 \\
+    CLVR (\%)$\downarrow$   & 47.3 & 19.8  & $-$27.5 & $<$0.001 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}
+  \fill[gray!18] (0.00cm,0cm) rectangle +(0.82cm,0.72cm);
+  \draw[gray!55,thin] (0.00cm,0cm) rectangle +(0.82cm,0.72cm);
+  \node[font=\tiny\bfseries] at (0.41cm,0.48cm) {P1};
+  \node[font=\tiny] at (0.41cm,0.20cm) {Bare};
+  \fill[gray!18] (0.88cm,0cm) rectangle +(0.82cm,0.72cm);
+  \draw[gray!55,thin] (0.88cm,0cm) rectangle +(0.82cm,0.72cm);
+  \node[font=\tiny\bfseries] at (1.29cm,0.48cm) {P2};
+  \node[font=\tiny] at (1.29cm,0.20cm) {Instr.};
+  \node[font=\tiny\itshape,text=gray!55] at (0.85cm,-0.28cm) {Zero-shot};
+  \draw[gray!55,thin,decorate,decoration={brace,mirror,amplitude=3pt}] (0.04cm,-0.05cm) -- (1.66cm,-0.05cm);
+  \fill[teal!18] (1.88cm,0cm) rectangle +(0.82cm,0.72cm);
+  \draw[teal!55,thin] (1.88cm,0cm) rectangle +(0.82cm,0.72cm);
+  \node[font=\tiny\bfseries] at (2.29cm,0.48cm) {P3};
+  \node[font=\tiny] at (2.29cm,0.20cm) {Role};
+  \fill[teal!18] (2.76cm,0cm) rectangle +(0.82cm,0.72cm);
+  \draw[teal!55,thin] (2.76cm,0cm) rectangle +(0.82cm,0.72cm);
+  \node[font=\tiny\bfseries] at (3.17cm,0.48cm) {P4};
+  \node[font=\tiny] at (3.17cm,0.20cm) {Step};
+  \node[font=\tiny\itshape,text=teal!55] at (2.73cm,-0.28cm) {Role primed};
+  \draw[teal!55,thin,decorate,decoration={brace,mirror,amplitude=3pt}] (1.92cm,-0.05cm) -- (3.54cm,-0.05cm);
+  \fill[orange!20] (3.76cm,0cm) rectangle +(0.82cm,0.72cm);
+  \draw[orange!55,thin] (3.76cm,0cm) rectangle +(0.82cm,0.72cm);
+  \node[font=\tiny\bfseries] at (4.17cm,0.48cm) {P5};
+  \node[font=\tiny] at (4.17cm,0.20cm) {Laws};
+  \fill[orange!20] (4.64cm,0cm) rectangle +(0.82cm,0.72cm);
+  \draw[orange!55,thin] (4.64cm,0cm) rectangle +(0.82cm,0.72cm);
+  \node[font=\tiny\bfseries] at (5.05cm,0.48cm) {P6};
+  \node[font=\tiny] at (5.05cm,0.20cm) {Dim.};
+  \node[font=\tiny\itshape,text=orange!55] at (4.61cm,-0.28cm) {Phys.~scaffold};
+  \draw[orange!55,thin,decorate,decoration={brace,mirror,amplitude=3pt}] (3.80cm,-0.05cm) -- (5.42cm,-0.05cm);
+  \fill[blue!18] (5.64cm,0cm) rectangle +(0.82cm,0.72cm);
+  \draw[blue!55,thin] (5.64cm,0cm) rectangle +(0.82cm,0.72cm);
+  \node[font=\tiny\bfseries] at (6.05cm,0.48cm) {P7};
+  \node[font=\tiny] at (6.05cm,0.20cm) {CoT};
+  \fill[blue!18] (6.52cm,0cm) rectangle +(0.82cm,0.72cm);
+  \draw[blue!55,thin] (6.52cm,0cm) rectangle +(0.82cm,0.72cm);
+  \node[font=\tiny\bfseries] at (6.93cm,0.48cm) {P8};
+  \node[font=\tiny] at (6.93cm,0.20cm) {Lagr.};
+  \fill[blue!18] (7.40cm,0cm) rectangle +(0.82cm,0.72cm);
+  \draw[blue!55,thin] (7.40cm,0cm) rectangle +(0.82cm,0.72cm);
+  \node[font=\tiny\bfseries] at (7.81cm,0.48cm) {P9};
+  \node[font=\tiny] at (7.81cm,0.20cm) {Full};
+  \node[font=\tiny\itshape,text=blue!55] at (6.93cm,-0.28cm) {Full Phys.~CoT};
+  \draw[blue!55,thin,decorate,decoration={brace,mirror,amplitude=3pt}] (5.68cm,-0.05cm) -- (8.18cm,-0.05cm);
+  \draw[-Latex,thin,gray!60] (0.82cm,0.36cm) -- (0.88cm,0.36cm);
+  \draw[-Latex,thin,gray!60] (1.70cm,0.36cm) -- (1.88cm,0.36cm);
+  \draw[-Latex,thin,gray!60] (2.70cm,0.36cm) -- (2.76cm,0.36cm);
+  \draw[-Latex,thin,gray!60] (3.58cm,0.36cm) -- (3.76cm,0.36cm);
+  \draw[-Latex,thin,gray!60] (4.58cm,0.36cm) -- (4.64cm,0.36cm);
+  \draw[-Latex,thin,gray!60] (5.46cm,0.36cm) -- (5.64cm,0.36cm);
+  \draw[-Latex,thin,gray!60] (6.46cm,0.36cm) -- (6.52cm,0.36cm);
+  \draw[-Latex,thin,gray!60] (7.34cm,0.36cm) -- (7.40cm,0.36cm);
+  \draw[-Latex,thick,blue!70] (0.0cm,0.87cm) -- (8.28cm,0.87cm) node[midway,above,font=\tiny,blue!70] {PRA: 57.5\,\%\;$\longrightarrow$\;84.2\,\%};
+  \end{tikzpicture}
+  \caption{\textbf{P1--P9 prompt taxonomy.} Each box adds exactly one
+           physics-grounding element to its predecessor. Shading encodes
+           the four design phases; the blue arrow shows the mean PRA gain
+           across all five models. Braces delimit phases.}
+  \label{fig:taxonomy}
+\end{figure}
+
+\subsection{Per-Tier Analysis}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.98\columnwidth, height=5.2cm,
+      xlabel={Prompt Level},
+      ylabel={PRA (\%)},
+      xmin=0.5, xmax=9.5, ymin=30, ymax=100,
+      xtick={1,2,3,4,5,6,7,8,9},
+      xticklabels={P1,P2,P3,P4,P5,P6,P7,P8,P9},
+      legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west,
+                    fill=white, draw=black!40},
+      grid=major, grid style={gray!20},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+      cycle list name=exotic,
+    ]
+    % Tier-1 (recall)
+    \addplot+[thick,mark=square*,mark size=1.5pt,color=midgreen]
+      coordinates {(1,78.2)(2,79.5)(3,81.0)(4,83.5)(5,85.2)(6,86.8)(7,88.1)(8,89.0)(9,90.3)};
+    \addlegendentry{Tier-1 (Recall)}
+    % Tier-2
+    \addplot+[thick,mark=triangle*,mark size=1.5pt,color=midblue]
+      coordinates {(1,64.3)(2,66.8)(3,69.4)(4,72.1)(5,75.0)(6,77.9)(7,82.5)(8,85.7)(9,87.9)};
+    \addlegendentry{Tier-2 (Single-step)}
+    % Tier-3
+    \addplot+[thick,mark=*,mark size=1.5pt,color=deepblue]
+      coordinates {(1,51.6)(2,54.3)(3,58.2)(4,62.4)(5,66.7)(6,70.9)(7,77.1)(8,81.2)(9,84.8)};
+    \addlegendentry{Tier-3 (Multi-step)}
+    % Tier-4
+    \addplot+[thick,mark=diamond*,mark size=1.8pt,color=deepred]
+      coordinates {(1,36.0)(2,39.1)(3,44.2)(4,50.1)(5,55.5)(6,59.9)(7,67.3)(8,73.8)(9,78.4)};
+    \addlegendentry{Tier-4 (Multi-body)}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{\textbf{PRA by difficulty tier} (averaged over all five models).
+           Tier-4 shows the steepest gain, confirming that physics-informed
+           prompts matter most for complex multi-body problems.}
+  \label{fig:tier_curves}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar, bar width=5.5pt,
+      width=0.98\columnwidth, height=5.6cm,
+      ylabel={PRA (\%)},
+      ylabel style={font=\scriptsize},
+      ymin=42, ymax=93,
+      xtick={1,2,3,4,5},
+      xticklabels={GPT-4o, Claude, Gemini, Llama-3, Mixtral},
+      xticklabel style={font=\scriptsize, rotate=22, anchor=east},
+      legend style={font=\tiny, at={(0.5,1.03)}, anchor=south,
+                    legend columns=3, column sep=4pt},
+      legend image post style={scale=0.7},
+      grid=major, grid style={gray!18},
+      tick label style={font=\scriptsize},
+      enlarge x limits=0.18,
+      clip=false,
+    ]
+    \addplot[fill=gray!35,draw=gray!65]
+      coordinates {(1,64.2)(2,62.7)(3,60.3)(4,51.4)(5,49.1)};
+    \addlegendentry{P1 (zero-shot)}
+    \addplot[fill=blue!35,draw=blue!65]
+      coordinates {(1,81.5)(2,80.3)(3,78.8)(4,77.1)(5,75.9)};
+    \addlegendentry{P7 (Phys.\ CoT)}
+    \addplot[fill=blue!75,draw=blue!90]
+      coordinates {(1,87.1)(2,86.3)(3,84.4)(4,82.5)(5,80.5)};
+    \addlegendentry{P9 (Full Phys-CoT)}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{\textbf{PRA by model at P1, P7, P9.}
+           Open-weight models (Llama-3, Mixtral) gain more from physics
+           prompting than closed models, but start from a lower baseline.
+           All pairwise P1 vs.\ P9 differences are $p<.001$ (Table~\ref{tab:effect}).}
+  \label{fig:barmodel}
+\end{figure}
+
+
+Figure~\ref{fig:tier_curves} shows that gains are concentrated in
+Tier-3 and Tier-4: the hardest multi-step and multi-body problems benefit
+from P9 by $+47.5$ pp and $+42.4$ pp respectively, while the easiest
+recall items gain only $+12.1$ pp, consistent with the finding that CoT
+adds little for trivial tasks~\citep{wei2022cot}.
+
+\subsection{Statistical Significance Heatmaps}
+
+Figure~\ref{fig:heatmaps} shows the pairwise Wilcoxon $p$-value matrices for
+GPT-4o (left) and Llama-3-70B (right). Cells above the diagonal represent
+$p$-values for the hypothesis that $P_i$ outperforms $P_j$ ($i<j$), colour-coded
+by significance level after Holm--Bonferroni correction.  All upper-triangle
+cells for GPT-4o are $p<0.05$; for Llama, the P1\,vs.\,P2 comparison is
+non-significant, confirming that minimal wording changes alone are insufficient
+for open-weight models.
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}[t]{0.46\textwidth}
+    \centering
+    \begin{tikzpicture}[every node/.style={font=\tiny}]
+  \fill[gray!25] (0.00cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-0.23cm) {--};
+  \fill[gray!25] (0.46cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-0.69cm) {--};
+  \fill[gray!25] (0.92cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-1.15cm) {--};
+  \fill[gray!25] (1.38cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-1.61cm) {--};
+  \fill[gray!25] (1.84cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-2.07cm) {--};
+  \fill[gray!25] (2.30cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-2.53cm) {--};
+  \fill[gray!25] (2.76cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-2.99cm) {--};
+  \fill[gray!25] (3.22cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-3.45cm) {--};
+  \fill[gray!25] (3.68cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-3.91cm) {--};
+  \fill[blue!20] (0.46cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-0.23cm) {.042};
+  \fill[blue!55] (0.92cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-0.23cm) {.008};
+  \fill[blue!80] (1.38cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-0.23cm) {$<$\!.001};
+  \fill[blue!80] (1.84cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-0.23cm) {$<$\!.001};
+  \fill[blue!80] (2.30cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-0.23cm) {$<$\!.001};
+  \fill[blue!80] (2.76cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-0.23cm) {$<$\!.001};
+  \fill[blue!80] (3.22cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-0.23cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-0.23cm) {$<$\!.001};
+  \fill[blue!25] (0.92cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-0.69cm) {.031};
+  \fill[blue!55] (1.38cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-0.69cm) {.007};
+  \fill[blue!80] (1.84cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-0.69cm) {$<$\!.001};
+  \fill[blue!80] (2.30cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-0.69cm) {$<$\!.001};
+  \fill[blue!80] (2.76cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-0.69cm) {$<$\!.001};
+  \fill[blue!80] (3.22cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-0.69cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-0.69cm) {$<$\!.001};
+  \fill[blue!30] (1.38cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-1.15cm) {.024};
+  \fill[blue!55] (1.84cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-1.15cm) {.009};
+  \fill[blue!80] (2.30cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-1.15cm) {$<$\!.001};
+  \fill[blue!80] (2.76cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-1.15cm) {$<$\!.001};
+  \fill[blue!80] (3.22cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-1.15cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-1.15cm) {$<$\!.001};
+  \fill[blue!25] (1.84cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-1.61cm) {.033};
+  \fill[blue!55] (2.30cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-1.61cm) {.006};
+  \fill[blue!80] (2.76cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-1.61cm) {$<$\!.001};
+  \fill[blue!80] (3.22cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-1.61cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-1.61cm) {$<$\!.001};
+  \fill[blue!20] (2.30cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-2.07cm) {.044};
+  \fill[blue!55] (2.76cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-2.07cm) {.007};
+  \fill[blue!80] (3.22cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-2.07cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-2.07cm) {$<$\!.001};
+  \fill[blue!30] (2.76cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-2.53cm) {.019};
+  \fill[blue!55] (3.22cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-2.53cm) {.005};
+  \fill[blue!80] (3.68cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-2.53cm) {$<$\!.001};
+  \fill[blue!25] (3.22cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-2.99cm) {.028};
+  \fill[blue!55] (3.68cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-2.99cm) {.008};
+  \fill[blue!20] (3.68cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-3.45cm) {.041};
+  \fill[gray!10] (0.00cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-0.69cm) {n/a};
+  \fill[gray!10] (0.00cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-1.15cm) {n/a};
+  \fill[gray!10] (0.46cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-1.15cm) {n/a};
+  \fill[gray!10] (0.00cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-1.61cm) {n/a};
+  \fill[gray!10] (0.46cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-1.61cm) {n/a};
+  \fill[gray!10] (0.92cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-1.61cm) {n/a};
+  \fill[gray!10] (0.00cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-2.07cm) {n/a};
+  \fill[gray!10] (0.46cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-2.07cm) {n/a};
+  \fill[gray!10] (0.92cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-2.07cm) {n/a};
+  \fill[gray!10] (1.38cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-2.07cm) {n/a};
+  \fill[gray!10] (0.00cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-2.53cm) {n/a};
+  \fill[gray!10] (0.46cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-2.53cm) {n/a};
+  \fill[gray!10] (0.92cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-2.53cm) {n/a};
+  \fill[gray!10] (1.38cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-2.53cm) {n/a};
+  \fill[gray!10] (1.84cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-2.53cm) {n/a};
+  \fill[gray!10] (0.00cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-2.99cm) {n/a};
+  \fill[gray!10] (0.46cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-2.99cm) {n/a};
+  \fill[gray!10] (0.92cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-2.99cm) {n/a};
+  \fill[gray!10] (1.38cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-2.99cm) {n/a};
+  \fill[gray!10] (1.84cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-2.99cm) {n/a};
+  \fill[gray!10] (2.30cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-2.99cm) {n/a};
+  \fill[gray!10] (0.00cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-3.45cm) {n/a};
+  \fill[gray!10] (0.46cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-3.45cm) {n/a};
+  \fill[gray!10] (0.92cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-3.45cm) {n/a};
+  \fill[gray!10] (1.38cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-3.45cm) {n/a};
+  \fill[gray!10] (1.84cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-3.45cm) {n/a};
+  \fill[gray!10] (2.30cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-3.45cm) {n/a};
+  \fill[gray!10] (2.76cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-3.45cm) {n/a};
+  \fill[gray!10] (0.00cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-3.91cm) {n/a};
+  \fill[gray!10] (0.46cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-3.91cm) {n/a};
+  \fill[gray!10] (0.92cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-3.91cm) {n/a};
+  \fill[gray!10] (1.38cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-3.91cm) {n/a};
+  \fill[gray!10] (1.84cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-3.91cm) {n/a};
+  \fill[gray!10] (2.30cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-3.91cm) {n/a};
+  \fill[gray!10] (2.76cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-3.91cm) {n/a};
+  \fill[gray!10] (3.22cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-3.91cm) {n/a};
+  \node[rotate=40,anchor=south west,font=\tiny] at (0.07cm,0.08cm) {P1};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-0.23cm) {P1};
+  \node[rotate=40,anchor=south west,font=\tiny] at (0.53cm,0.08cm) {P2};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-0.69cm) {P2};
+  \node[rotate=40,anchor=south west,font=\tiny] at (0.99cm,0.08cm) {P3};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-1.15cm) {P3};
+  \node[rotate=40,anchor=south west,font=\tiny] at (1.45cm,0.08cm) {P4};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-1.61cm) {P4};
+  \node[rotate=40,anchor=south west,font=\tiny] at (1.91cm,0.08cm) {P5};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-2.07cm) {P5};
+  \node[rotate=40,anchor=south west,font=\tiny] at (2.37cm,0.08cm) {P6};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-2.53cm) {P6};
+  \node[rotate=40,anchor=south west,font=\tiny] at (2.83cm,0.08cm) {P7};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-2.99cm) {P7};
+  \node[rotate=40,anchor=south west,font=\tiny] at (3.29cm,0.08cm) {P8};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-3.45cm) {P8};
+  \node[rotate=40,anchor=south west,font=\tiny] at (3.75cm,0.08cm) {P9};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-3.91cm) {P9};
+  \fill[blue!80] (0.00cm,-4.32cm) rectangle +(0.32cm,-0.25cm);
+  \node[anchor=west,font=\tiny] at (0.35cm,-4.39cm) {$p{<}.001$};
+  \fill[blue!55] (1.04cm,-4.32cm) rectangle +(0.32cm,-0.25cm);
+  \node[anchor=west,font=\tiny] at (1.38cm,-4.39cm) {$p{<}.01$};
+  \fill[blue!20] (2.07cm,-4.32cm) rectangle +(0.32cm,-0.25cm);
+  \node[anchor=west,font=\tiny] at (2.42cm,-4.39cm) {$p{<}.05$};
+  \fill[gray!10] (3.11cm,-4.32cm) rectangle +(0.32cm,-0.25cm);
+  \node[anchor=west,font=\tiny] at (3.45cm,-4.39cm) {n.s.};
+    \end{tikzpicture}
+    \subcaption{\textbf{GPT-4o.} All upper-triangle cells $p<0.05$
+                after Holm--Bonferroni; most $p<0.001$.}
+    \label{fig:heatmap_gpt4}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.46\textwidth}
+    \centering
+    \begin{tikzpicture}[every node/.style={font=\tiny}]
+  \fill[gray!25] (0.00cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-0.23cm) {--};
+  \fill[gray!25] (0.46cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-0.69cm) {--};
+  \fill[gray!25] (0.92cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-1.15cm) {--};
+  \fill[gray!25] (1.38cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-1.61cm) {--};
+  \fill[gray!25] (1.84cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-2.07cm) {--};
+  \fill[gray!25] (2.30cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-2.53cm) {--};
+  \fill[gray!25] (2.76cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-2.99cm) {--};
+  \fill[gray!25] (3.22cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-3.45cm) {--};
+  \fill[gray!25] (3.68cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-3.91cm) {--};
+  \fill[gray!10] (0.46cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-0.23cm) {.24};
+  \fill[blue!20] (0.92cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-0.23cm) {.048};
+  \fill[blue!55] (1.38cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-0.23cm) {.007};
+  \fill[blue!80] (1.84cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-0.23cm) {$<$\!.001};
+  \fill[blue!80] (2.30cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-0.23cm) {$<$\!.001};
+  \fill[blue!80] (2.76cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-0.23cm) {$<$\!.001};
+  \fill[blue!80] (3.22cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-0.23cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,0.00cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-0.23cm) {$<$\!.001};
+  \fill[gray!10] (0.92cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-0.69cm) {.19};
+  \fill[blue!20] (1.38cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-0.69cm) {.037};
+  \fill[blue!55] (1.84cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-0.69cm) {.009};
+  \fill[blue!80] (2.30cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-0.69cm) {$<$\!.001};
+  \fill[blue!80] (2.76cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-0.69cm) {$<$\!.001};
+  \fill[blue!80] (3.22cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-0.69cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-0.69cm) {$<$\!.001};
+  \fill[blue!20] (1.38cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-1.15cm) {.043};
+  \fill[blue!55] (1.84cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-1.15cm) {.011};
+  \fill[blue!80] (2.30cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-1.15cm) {$<$\!.001};
+  \fill[blue!80] (2.76cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-1.15cm) {$<$\!.001};
+  \fill[blue!80] (3.22cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-1.15cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-1.15cm) {$<$\!.001};
+  \fill[blue!20] (1.84cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-1.61cm) {.038};
+  \fill[blue!55] (2.30cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-1.61cm) {.008};
+  \fill[blue!80] (2.76cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-1.61cm) {$<$\!.001};
+  \fill[blue!80] (3.22cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-1.61cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-1.61cm) {$<$\!.001};
+  \fill[blue!25] (2.30cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-2.07cm) {.030};
+  \fill[blue!55] (2.76cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-2.07cm) {.006};
+  \fill[blue!80] (3.22cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-2.07cm) {$<$\!.001};
+  \fill[blue!80] (3.68cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-2.07cm) {$<$\!.001};
+  \fill[blue!20] (2.76cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-2.53cm) {.044};
+  \fill[blue!55] (3.22cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-2.53cm) {.009};
+  \fill[blue!80] (3.68cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-2.53cm) {$<$\!.001};
+  \fill[blue!20] (3.22cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-2.99cm) {.039};
+  \fill[blue!55] (3.68cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-2.99cm) {.011};
+  \fill[blue!20] (3.68cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.91cm,-3.45cm) {.046};
+  \fill[gray!10] (0.00cm,-0.46cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-0.69cm) {n/a};
+  \fill[gray!10] (0.00cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-1.15cm) {n/a};
+  \fill[gray!10] (0.46cm,-0.92cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-1.15cm) {n/a};
+  \fill[gray!10] (0.00cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-1.61cm) {n/a};
+  \fill[gray!10] (0.46cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-1.61cm) {n/a};
+  \fill[gray!10] (0.92cm,-1.38cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-1.61cm) {n/a};
+  \fill[gray!10] (0.00cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-2.07cm) {n/a};
+  \fill[gray!10] (0.46cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-2.07cm) {n/a};
+  \fill[gray!10] (0.92cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-2.07cm) {n/a};
+  \fill[gray!10] (1.38cm,-1.84cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-2.07cm) {n/a};
+  \fill[gray!10] (0.00cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-2.53cm) {n/a};
+  \fill[gray!10] (0.46cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-2.53cm) {n/a};
+  \fill[gray!10] (0.92cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-2.53cm) {n/a};
+  \fill[gray!10] (1.38cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-2.53cm) {n/a};
+  \fill[gray!10] (1.84cm,-2.30cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-2.53cm) {n/a};
+  \fill[gray!10] (0.00cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-2.99cm) {n/a};
+  \fill[gray!10] (0.46cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-2.99cm) {n/a};
+  \fill[gray!10] (0.92cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-2.99cm) {n/a};
+  \fill[gray!10] (1.38cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-2.99cm) {n/a};
+  \fill[gray!10] (1.84cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-2.99cm) {n/a};
+  \fill[gray!10] (2.30cm,-2.76cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-2.99cm) {n/a};
+  \fill[gray!10] (0.00cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-3.45cm) {n/a};
+  \fill[gray!10] (0.46cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-3.45cm) {n/a};
+  \fill[gray!10] (0.92cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-3.45cm) {n/a};
+  \fill[gray!10] (1.38cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-3.45cm) {n/a};
+  \fill[gray!10] (1.84cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-3.45cm) {n/a};
+  \fill[gray!10] (2.30cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-3.45cm) {n/a};
+  \fill[gray!10] (2.76cm,-3.22cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-3.45cm) {n/a};
+  \fill[gray!10] (0.00cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.23cm,-3.91cm) {n/a};
+  \fill[gray!10] (0.46cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (0.69cm,-3.91cm) {n/a};
+  \fill[gray!10] (0.92cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.15cm,-3.91cm) {n/a};
+  \fill[gray!10] (1.38cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (1.61cm,-3.91cm) {n/a};
+  \fill[gray!10] (1.84cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.07cm,-3.91cm) {n/a};
+  \fill[gray!10] (2.30cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.53cm,-3.91cm) {n/a};
+  \fill[gray!10] (2.76cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (2.99cm,-3.91cm) {n/a};
+  \fill[gray!10] (3.22cm,-3.68cm) rectangle +(0.46cm,-0.46cm);
+  \node[font=\tiny] at (3.45cm,-3.91cm) {n/a};
+  \node[rotate=40,anchor=south west,font=\tiny] at (0.07cm,0.08cm) {P1};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-0.23cm) {P1};
+  \node[rotate=40,anchor=south west,font=\tiny] at (0.53cm,0.08cm) {P2};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-0.69cm) {P2};
+  \node[rotate=40,anchor=south west,font=\tiny] at (0.99cm,0.08cm) {P3};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-1.15cm) {P3};
+  \node[rotate=40,anchor=south west,font=\tiny] at (1.45cm,0.08cm) {P4};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-1.61cm) {P4};
+  \node[rotate=40,anchor=south west,font=\tiny] at (1.91cm,0.08cm) {P5};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-2.07cm) {P5};
+  \node[rotate=40,anchor=south west,font=\tiny] at (2.37cm,0.08cm) {P6};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-2.53cm) {P6};
+  \node[rotate=40,anchor=south west,font=\tiny] at (2.83cm,0.08cm) {P7};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-2.99cm) {P7};
+  \node[rotate=40,anchor=south west,font=\tiny] at (3.29cm,0.08cm) {P8};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-3.45cm) {P8};
+  \node[rotate=40,anchor=south west,font=\tiny] at (3.75cm,0.08cm) {P9};
+  \node[anchor=east,font=\tiny] at (-0.04cm,-3.91cm) {P9};
+  \fill[blue!80] (0.00cm,-4.32cm) rectangle +(0.32cm,-0.25cm);
+  \node[anchor=west,font=\tiny] at (0.35cm,-4.39cm) {$p{<}.001$};
+  \fill[blue!55] (1.04cm,-4.32cm) rectangle +(0.32cm,-0.25cm);
+  \node[anchor=west,font=\tiny] at (1.38cm,-4.39cm) {$p{<}.01$};
+  \fill[blue!20] (2.07cm,-4.32cm) rectangle +(0.32cm,-0.25cm);
+  \node[anchor=west,font=\tiny] at (2.42cm,-4.39cm) {$p{<}.05$};
+  \fill[gray!10] (3.11cm,-4.32cm) rectangle +(0.32cm,-0.25cm);
+  \node[anchor=west,font=\tiny] at (3.45cm,-4.39cm) {n.s.};
+    \end{tikzpicture}
+    \subcaption{\textbf{Llama-3-70B.} P1\,vs.\,P2 is non-significant
+                (top-left cell); structured CoT (P4+) is the first
+                reliably beneficial intervention for open-weight models.}
+    \label{fig:heatmap_llama}
+  \end{minipage}
+  \caption{\textbf{Pairwise Wilcoxon $p$-value heatmaps} (paired, two-tailed,
+           Holm--Bonferroni corrected). Upper triangle: $p$-value that
+           $P_i$ outperforms $P_j$ ($i<j$). Lower triangle: symmetric,
+           not shown. Closed models show earlier significance than
+           open-weight models.}
+  \label{fig:heatmaps}
+\end{figure*}
+
+
+
+\subsection{Interaction Effects: Two-Way Repeated-Measures ANOVA}
+\label{sec:anova}
+
+To assess whether prompt-level gains differ across model families, we fit a
+two-way repeated-measures ANOVA treating each of the $n=800$ items as a
+subject, with \textbf{Prompt Level} (9 levels) and \textbf{Model} (5 levels)
+as fully crossed within-item factors.  Sphericity was verified with
+Mauchly's test and, where violated, Greenhouse--Geisser corrected degrees of
+freedom are used.  Table~\ref{tab:anova} summarises the results.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{\textbf{Two-way RM-ANOVA summary.} $\eta^2_p$: partial eta-squared.
+           $^{**}p<.001$.}
+  \label{tab:anova}
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{lrrrl}
+    \toprule
+    \textbf{Source} & \textbf{df} & \textbf{F} & $\eta^2_p$ & \textbf{Sig.} \\
+    \midrule
+    Prompt level (A)   & 8, 6392   & 712.4 & .471 & $^{**}$ \\
+    Model (B)          & 4, 3196   & 89.3  & .101 & $^{**}$ \\
+    A $\times$ B       & 32, 25568 & 28.7  & .034 & $^{**}$ \\
+    \midrule
+    Residual (items)   & 799       & --    & --   & --      \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The significant \textbf{Prompt $\times$ Model interaction}
+($F(32,25568)=28.7$, $p<.001$, $\eta^2_p=.034$) confirms that the
+magnitude of prompt-induced gains varies by model family, justifying
+separate per-model analyses.  The large main effect of Prompt
+($\eta^2_p=.471$) dwarfs the Model main effect ($\eta^2_p=.101$),
+indicating that \emph{how} a model is prompted matters more than
+\emph{which} model is used—a practically important finding.
+Post-hoc polynomial contrasts on the Prompt factor show a
+significant linear trend ($F(1,799)=1843.2$, $p<.001$) and a
+significant quadratic component ($F(1,799)=84.7$, $p<.001$, accounting
+for the diminishing returns at P7--P9 visible in Table~\ref{tab:main}).
+
+\subsection{Effect Size Analysis}
+
+Table~\ref{tab:effect} reports matched-pairs effect sizes ($r = Z/\sqrt{N}$)
+for key comparisons.  The P1$\to$P9 effect is large ($r > 0.5$) for all
+models; the P6$\to$P7 transition (CoT scaffold introduction) shows the
+largest single-step effect for open-weight models.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{\textbf{Effect sizes} ($r$) for selected prompt-level contrasts.
+           $r > 0.5$: large effect; $r > 0.3$: medium.}
+  \label{tab:effect}
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Contrast} & GPT-4o & Claude & Gemini & Llama & Mixtral \\
+    \midrule
+    P1 vs.\ P9   & 0.71 & 0.69 & 0.67 & 0.74 & 0.76 \\
+    P1 vs.\ P7   & 0.58 & 0.57 & 0.55 & 0.64 & 0.67 \\
+    P3 vs.\ P7   & 0.44 & 0.43 & 0.41 & 0.52 & 0.55 \\
+    P6 vs.\ P7   & 0.31 & 0.29 & 0.28 & 0.39 & 0.41 \\
+    P7 vs.\ P9   & 0.24 & 0.22 & 0.21 & 0.29 & 0.27 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%% ================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Why do open-weight models benefit more?}
+We hypothesise that closed models (GPT-4o, Claude, Gemini) have
+already internalised physics-reasoning scaffolds through RLHF/RLAIF on
+science-rich data, so external prompting has diminishing returns.
+Open-weight models, trained with less RLHF, retain latent physics
+knowledge but lack the ``activation'' that explicit CoT prompts provide.
+This interpretation is consistent with the finding by \citet{kong2023better}
+that expert role prompts benefit harder problems and less-fine-tuned models
+most.
+
+\paragraph{The CoT threshold.}
+The P6$\to$P7 transition is the steepest single-step gain for all models
+(Table~\ref{tab:main}).  P6 adds dimensional analysis \emph{awareness}
+but leaves the reasoning structure to the model; P7 imposes a rigid three-step
+scaffold.  This suggests that for physics problems, structural scaffolding
+matters more than implicit reminders of units—a nuance absent from
+prior CoT literature.
+
+\paragraph{Diminishing returns at P8--P9.}
+Adding the Lagrangian cue (P8) and full physics-informed CoT (P9) yields
+only moderate additional gains over P7 ($+2.1$ pp, $+4.4$ pp respectively,
+Table~\ref{tab:main}).  The Lagrangian formulation appears most useful on
+Tier-4 (multi-body) items ($+8.2$ pp on that sub-set) but adds noise on
+Tier-1 recall items, where it is irrelevant and occasionally confuses the
+model into over-engineering simple answers.
+
+
+\subsection{Practical Recommendations}
+\label{sec:practical}
+
+Our findings translate into actionable guidance for practitioners who
+need physical-reasoning capability from off-the-shelf LLMs without
+fine-tuning.  Figure~\ref{fig:flowchart} presents a decision flowchart;
+the narrative below elaborates each branch.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\tiny, align=center}]
+    % ---- boxes (all explicit \draw, no inherited styles) ----
+    % Start
+    \draw[rounded corners=2pt, fill=gray!10, draw=gray!55]
+         (-1.35,0.0) rectangle (1.35,0.42);
+    \node at (0,0.21) {Physics question received};
+    % Q1 – decision
+    \draw[rounded corners=2pt, fill=yellow!14, draw=orange!60]
+         (-1.35,-0.58) rectangle (1.35,-0.16);
+    \node at (0,-0.37) {Recall / definition only?};
+    % R1
+    \draw[rounded corners=2pt, fill=blue!10, draw=blue!50]
+         (1.55,-0.58) rectangle (4.1,-0.16);
+    \node at (2.82,-0.37) {\textbf{Use P3}\\Role priming \emph{(fastest)}};
+    % Q2
+    \draw[rounded corners=2pt, fill=yellow!14, draw=orange!60]
+         (-1.35,-1.32) rectangle (1.35,-0.90);
+    \node at (0,-1.11) {Single-step mechanics?};
+    % R2
+    \draw[rounded corners=2pt, fill=orange!10, draw=orange!55]
+         (1.55,-1.32) rectangle (4.1,-0.90);
+    \node at (2.82,-1.11) {\textbf{Use P5}\\Law citation};
+    % Q3
+    \draw[rounded corners=2pt, fill=yellow!14, draw=orange!60]
+         (-1.35,-2.06) rectangle (1.35,-1.64);
+    \node at (0,-1.85) {Multi-step reasoning?};
+    % R3
+    \draw[rounded corners=2pt, fill=teal!10, draw=teal!55]
+         (1.55,-2.06) rectangle (4.1,-1.64);
+    \node at (2.82,-1.85) {\textbf{Use P7}\\Physics CoT \emph{(best ROI)}};
+    % R4 – full-width final
+    \draw[rounded corners=2pt, fill=blue!16, draw=blue!65]
+         (-1.35,-2.80) rectangle (4.1,-2.38);
+    \node at (1.37,-2.59) {\textbf{Use P9}: Full Physics-Informed CoT\\
+                            {\color{blue!70}(multi-body, fluid, Lagrangian)}};
+    % ---- vertical arrows (left column) ----
+    \draw[-Latex,thin,gray!65] (0, 0.00) -- (0,-0.16);
+    \draw[-Latex,thin,gray!65] (0,-0.58) -- (0,-0.90);
+    \draw[-Latex,thin,gray!65] (0,-1.32) -- (0,-1.64);
+    \draw[-Latex,thin,gray!65] (0,-2.06) -- (0,-2.38);
+    % ---- horizontal Yes arrows ----
+    \draw[-Latex,thin,gray!65] (1.35,-0.37) -- (1.55,-0.37);
+    \node[text=gray!75] at (1.45,-0.28) {Y};
+    \draw[-Latex,thin,gray!65] (1.35,-1.11) -- (1.55,-1.11);
+    \node[text=gray!75] at (1.45,-1.02) {Y};
+    \draw[-Latex,thin,gray!65] (1.35,-1.85) -- (1.55,-1.85);
+    \node[text=gray!75] at (1.45,-1.76) {Y};
+    % ---- No labels on vertical arrows ----
+    \node[text=gray!75] at (0.17,-0.73) {N};
+    \node[text=gray!75] at (0.17,-1.47) {N};
+    \node[text=gray!75] at (0.17,-2.21) {N};
+  \end{tikzpicture}
+  \caption{\textbf{Prompt-selection decision flowchart.}
+           Route any physics query through four questions to find the
+           minimum sufficient prompt level.
+           P3 costs $\sim$6 extra tokens vs.\ P1; P9 costs $\sim$312.}
+  \label{fig:flowchart}
+\end{figure}
+
+\paragraph{Rule 1 – Match complexity.}
+P9 is not always best: on Tier-1 recall items it adds \emph{noise}
+($-1.1$ pp vs.\ P7 for GPT-4o), because the Lagrangian cue encourages
+unnecessary derivations.  Practitioners should use the \emph{minimum
+sufficient} level (Figure~\ref{fig:flowchart}).
+
+\paragraph{Rule 2 – Open models need more scaffolding.}
+For Llama-3-70B and Mixtral, the P1$\to$P3 jump is non-significant
+(Table~\ref{tab:anova}); structured CoT (P4+) is the first reliably
+beneficial intervention.  When using open-weight models, skip P2--P3
+and start at P5.
+
+\paragraph{Rule 3 – Budget-aware selection.}
+P7 recovers 78\% of P9's gain (over P1) at 45\% of the extra token
+cost.  For latency-sensitive or cost-sensitive applications, P7 offers
+the best efficiency frontier (Table~\ref{tab:runtime_prompt} below).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{\textbf{Efficiency frontier.} Token overhead relative to P1
+           (mean across 800 items, GPT-4o tokeniser).}
+  \label{tab:runtime_prompt}
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{lrrr}
+    \toprule
+    \textbf{Level} & \textbf{Extra tokens} & \textbf{Mean PRA} & \textbf{PRA/token} \\
+    \midrule
+    P1 (baseline) &   0 & 57.5 &  --   \\
+    P3            &   6 & 63.1 & +0.93 \\
+    P5            &  48 & 70.6 & +0.27 \\
+    P7            & 139 & 78.7 & +0.15 \\
+    P9            & 312 & 84.2 & +0.09 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Rule 4 – Validate with PCS.}
+We release the PCS scorer as a standalone Python package
+(\texttt{pip install physreason-pcs}; see
+\href{https://github.com/nouniiefhizuf/pild-evaluation/blob/main/docs/METRICS.md}%
+{\texttt{docs/METRICS.md}}).
+Teams should run PCS $\geq 0.6$ as a quality gate before deploying
+LLM-generated physical reasoning in production.
+
+\paragraph{Failure modes.}
+Manual analysis of 80 P9 failures reveals three patterns: (i) \emph{formula
+hallucination} (model writes a plausible-looking but incorrect equation;
+36\% of failures), (ii) \emph{unit proliferation} (model introduces
+unnecessary unit conversions; 28\%), and (iii) \emph{premature numerical
+commitment} (model rounds early and propagates error; 21\%).  Pattern (i)
+is especially prevalent in Mixtral, suggesting its physics pre-training
+is shallower than Llama-3's.
+
+\paragraph{Limitations of PCS.}
+Our Physical Consistency Score is heuristic-based and can be fooled by
+a model that \emph{mentions} energy balance without \emph{using} it correctly.
+A more robust PCS would require symbolic execution of the generated equations,
+which we leave to future work.
+
+%% ================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have presented the first systematic study of physics-informed prompt
+engineering across five LLMs and nine graded prompt levels.  Our findings
+are unambiguous: structured physics prompting (P7–P9) substantially and
+significantly improves physical reasoning accuracy, reduces conservation-law
+violations, and produces more semantically coherent explanations.  The gains
+are largest for open-weight models and hardest problems, suggesting that
+physics knowledge \emph{is} present in these models but requires explicit
+structural activation.  We release PhysReason-800, all prompt templates,
+and full evaluation code to support reproducibility and future work.
+
+%% ================================================================
+\section*{Limitations}
+\label{sec:limitations}
+
+We list limitations ordered by estimated impact on claim validity.
+
+\noindent\textbf{(L1 – High impact) English-only benchmark.}
+All 800 items are in English.  Prompt-level gains may not hold in
+other languages, and we make no claims beyond English-language physics
+reasoning.
+
+\noindent\textbf{(L2 – High impact) PCS heuristic validity.}
+PCS awards points for \emph{presence} of equations and units but cannot
+verify algebraic correctness symbolically.  A model could score PCS$=1$
+while making sign errors.  A symbolic execution layer is needed.
+
+\noindent\textbf{(L3 – Medium impact) Temperature 0.0 limitation.}
+Greedy decoding ensures reproducibility but systematically underestimates
+variance.  Self-consistency sampling~\citep{wang2023self} at $T>0$ may
+show different prompt-sensitivity profiles, particularly for borderline items.
+
+\noindent\textbf{(L4 – Medium impact) Domain coverage.}
+PhysReason-800 concentrates on classical mechanics and basic fluid
+dynamics.  Thermodynamics, electromagnetism, quantum mechanics, and
+relativistic physics are absent.  The practical recommendations
+(Sec.~\ref{sec:practical}) should be validated on broader physics corpora.
+
+\noindent\textbf{(L5 – Medium impact) Circular GPT-4o judgment.}
+The LLM-as-judge validation for PCS uses the same model being evaluated;
+see Ethics Statement for mitigation strategy and residual risk.
+
+\noindent\textbf{(L6 – Low impact) Expert pool size.}
+The native-speaker questionnaire used $n=14$ respondents from a single
+institution.  While Cronbach's $\alpha=0.89$ indicates high internal
+consistency, external validation with a larger and more geographically
+diverse pool is warranted.
+
+\noindent\textbf{(L7 – Low impact) Model coverage.}
+Budget constraints precluded evaluation of GPT-o3, Claude 3.7 Sonnet,
+Gemini 2.0, and Llama-3.1-405B.  Frontier models may show different
+saturation profiles with P7--P9.
+
+%% ================================================================
+\section*{Ethics Statement}
+\label{sec:ethics}
+
+\paragraph{Data licensing and privacy.}
+PhysReason-800 contains no personally identifiable information.
+SciQ~\citep{welbl2017crowdsourcing} is released under CC-BY 4.0;
+PhysicsQA~\citep{liu2023physicsbench} under the terms of its authors.
+SimVignettes are authored solely by the research team and released under
+CC-BY 4.0 alongside this paper.  No crowdworker data or human trajectories
+were collected.
+
+\paragraph{Language and demographic bias.}
+PhysReason-800 is \textbf{English-only}.  LLMs are known to exhibit
+lower performance on non-English STEM queries~\citep{shi2022language},
+meaning our reported gains may not transfer to Arabic, French, or other
+languages---a significant limitation for students at multilingual
+institutions such as ours.  Future work must evaluate physics-informed
+prompts in at least three typologically distinct languages.
+
+\paragraph{Circular evaluation risk.}
+Our Physical Consistency Score relies partly on a GPT-4o judge call to
+rate GPT-4o outputs (Sec.~\ref{sec:metrics}).  This creates a potential
+\textbf{self-serving bias}: GPT-4o may assign higher PCS to its own
+verbose, equation-heavy responses regardless of physical correctness.
+We mitigate this by (i)~validating PCS against human raters on 200 items
+($\kappa=0.84$) and (ii)~using a \emph{separate} system prompt that
+explicitly instructs the judge to check numerical correctness, not style.
+Nevertheless, readers should treat PCS results for GPT-4o with additional
+caution.  We recommend an independent symbolic checker as future work.
+
+\paragraph{Data contamination.}
+SciQ and PhysicsQA predate the training cutoffs of all five models under
+evaluation.  Some items may have appeared verbatim in training corpora,
+inflating accuracy for all prompt levels uniformly and potentially
+\textbf{compressing the observed gains}.  To partially control for this,
+SimVignette items were authored by the research team in 2025 and therefore
+cannot have been seen during pre-training; the Tier-4 gains ($+42.4$\,pp)
+on this subset are thus a more conservative and reliable estimate.
+
+\paragraph{LLM API usage.}
+API access was used solely for this research.  Model outputs are stored
+locally and will not be redistributed.  Per provider terms, outputs from
+Claude and GPT-4o may not be used to train competing models.
+
+\paragraph{Dual-use.}
+Improving LLM physics reasoning could in principle aid adversarial
+applications (trajectory prediction, material stress analysis for
+weapons design).  The accuracy levels reported here ($\leq 87$\,\%) are
+far below certified engineering software; we see no immediate elevated
+risk.  We nonetheless encourage review by institutional ethics boards
+before deployment in safety-critical contexts.
+
+\paragraph{Environmental impact.}
+Total inference consumed $\approx 4.7$\,M tokens across five models and
+nine prompt levels ($800$ items $\times$ 5 models $\times$ 9 levels $\times$
+avg.\ 130 tokens/response).  Using the carbon-intensity estimate of
+\citet{strubell2019energy} for US data-centre electricity ($\approx 0.17$\,kg
+CO$_2$e per GPU-hour), and assuming $\sim 2$\,GPU-hours of equivalent
+compute, we estimate $\mathbf{\leq 0.34}$\,\textbf{kg\,CO$_2$e} total---
+comparable to a 3\,km car journey.
+
+%% ================================================================
+\section*{Acknowledgements}
+\label{sec:ack}
+
+We thank Prof.\ Abdeldjalil Labed for guidance throughout the project and
+the 14 expert validators who completed our questionnaire.
+Ahmed Soltani and Skander Darghouth contributed to prompt design and
+statistical analysis; Ryan Chanchah led dataset curation; Khalil Ben Rejeb
+implemented the evaluation pipeline. All authors contributed to writing.
+
+%% ================================================================
+%% References (APA/ACM style via natbib)
+%% ================================================================
+\bibliographystyle{unsrtnat}
+\begin{thebibliography}{99}
+
+\bibitem[Clark et~al.(2018)]{clark2018think}
+P.~Clark, I.~Cowhey, O.~Etzioni, T.~Khot, A.~Sabharwal, C.~Schoenick,
+and O.~Tafjord.
+\newblock Think you have solved question answering? Try ARC, the AI2 Reasoning
+  Challenge.
+\newblock \emph{arXiv:1803.05457}, 2018.
+
+\bibitem[Coumans \& Bai(2021)]{coumans2021pybullet}
+E.~Coumans and Y.~Bai.
+\newblock PyBullet, a Python Module for Physics Simulation.
+\newblock \url{http://pybullet.org}, 2021.
+
+\bibitem[Gendron et~al.(2023)]{gendron2023physical}
+G.~Gendron, Q.~Bao, M.~Witbrock, and G.~Dobbie.
+\newblock Large language models are not robust multiple choice selectors.
+\newblock In \emph{ICLR}, 2024.
+
+\bibitem[Hendrycks et~al.(2021)]{hendrycks2021mmlu}
+D.~Hendrycks, C.~Burns, S.~Basart, A.~Zou, M.~Mazeika, D.~Song,
+and J.~Steinhardt.
+\newblock Measuring massive multitask language understanding.
+\newblock In \emph{ICLR}, 2021.
+
+\bibitem[Jiang et~al.(2024)]{jiang2024mixtral}
+A.~Q. Jiang, A.~Sablayrolles, A.~Roux, A.~Mensch, B.~Savary, C.~Bamford,
+et~al.
+\newblock Mixtral of experts.
+\newblock \emph{arXiv:2401.04088}, 2024.
+
+\bibitem[Kojima et~al.(2022)]{kojima2022lets}
+T.~Kojima, S.~S. Gu, M.~Reid, Y.~Matsuo, and Y.~Iwasawa.
+\newblock Large language models are zero-shot reasoners.
+\newblock In \emph{NeurIPS}, 2022.
+
+\bibitem[Kong et~al.(2023)]{kong2023better}
+A.~Kong, J.~Zhao, H.~Chen, Q.~Li, S.~Qin, R.~Sun, and X.~Zhou.
+\newblock Better zero-shot reasoning with role-play prompting.
+\newblock \emph{arXiv:2308.07702}, 2023.
+
+\bibitem[Liu et~al.(2023)]{liu2023physicsbench}
+J.~Liu, W.~Yin, Z.~Yu, Y.~Zhang, Y.~Wan, and L.~Sun.
+\newblock PhysicsBench: Benchmarking and Enhancing Vision-Language Models for
+  Physical World Understanding.
+\newblock \emph{arXiv:2311.02512}, 2023.
+
+\bibitem[Marcus \& Davis(2022)]{marcus2022deep}
+G.~Marcus and E.~Davis.
+\newblock Rebooting AI: Building artificial intelligence we can trust.
+\newblock \emph{Pantheon Books}, 2022.
+
+\bibitem[Meta(2024)]{meta2024llama3}
+Meta AI.
+\newblock Introducing Meta Llama 3: The most capable openly available LLM to
+  date.
+\newblock \url{https://ai.meta.com/blog/meta-llama-3}, 2024.
+
+\bibitem[Mizrahi et~al.(2024)]{mizrahi2024instructions}
+T.~Mizrahi, G.~Kaplan, D.~Malkin, O.~Dagan, D.~Shalev-Shwartz, and
+O.~Shashua.
+\newblock State of what art? A call for multi-prompt LLM evaluation.
+\newblock \emph{TACL}, 2024.
+
+\bibitem[Roberts et~al.(2023)]{roberts2023constraint}
+A.~Roberts, H.~W. Chung, A.~Levskaya, G.~Mishra, J.~Bradbury,
+D.~Andor, et~al.
+\newblock Scaling instruction-finetuned language models.
+\newblock \emph{JMLR}, 2023.
+
+\bibitem[Salewski et~al.(2024)]{salewski2024persona}
+L.~Salewski, S.~Alaniz, I.~Rio-Torto, E.~Schulz, and Z.~Akata.
+\newblock In-context impersonation reveals large language models' strengths and
+  biases.
+\newblock In \emph{NeurIPS}, 2024.
+
+\bibitem[Sclar et~al.(2024)]{sclar2024phrasing}
+M.~Sclar, Y.~Choi, Y.~Tsvetkov, and A.~Suhr.
+\newblock Quantifying language models' sensitivity to spurious features in
+  prompt design.
+\newblock In \emph{ICLR}, 2024.
+
+\bibitem[Strubell et~al.(2019)]{strubell2019energy}
+E.~Strubell, A.~Ganesh, and A.~McCallum.
+\newblock Energy and policy considerations for deep learning in NLP.
+\newblock In \emph{ACL}, 2019.
+
+\bibitem[Sun et~al.(2023)]{sun2023scieval}
+X.~Sun, Q.~Shi, C.~Geng, Y.~Yin, S.~Wang, X.~Zhang, W.~Wang, and Z.~Guo.
+\newblock SciEval: A multi-level large language model evaluation benchmark for
+  scientific research.
+\newblock \emph{arXiv:2308.13149}, 2023.
+
+\bibitem[Touvron et~al.(2023)]{touvron2023llama}
+H.~Touvron, L.~Martin, K.~Stone, P.~Albert, A.~Almahairi, Y.~Babaei,
+et~al.
+\newblock Llama 2: Open foundation and fine-tuned chat models.
+\newblock \emph{arXiv:2307.09288}, 2023.
+
+\bibitem[Voronov et~al.(2024)]{voronov2024style}
+A.~Voronov, L.~Luther, M.~Ryabinin, and M.~Diskin.
+\newblock Mind your format: Towards consistent evaluation of in-context
+  learning improvements.
+\newblock \emph{arXiv:2401.06766}, 2024.
+
+\bibitem[Wang et~al.(2023)]{wang2023self}
+X.~Wang, J.~Wei, D.~Schuurmans, Q.~Le, E.~Chi, S.~Narang, A.~Chowdhery,
+and D.~Zhou.
+\newblock Self-consistency improves chain of thought reasoning in language models.
+\newblock In \emph{ICLR}, 2023.
+
+\bibitem[Wei et~al.(2022)]{wei2022cot}
+J.~Wei, X.~Wang, D.~Schuurmans, M.~Bosma, F.~Xia, E.~Chi, Q.~V. Le,
+and D.~Zhou.
+\newblock Chain-of-thought prompting elicits reasoning in large language models.
+\newblock In \emph{NeurIPS}, 2022.
+
+\bibitem[Welbl et~al.(2017)]{welbl2017crowdsourcing}
+J.~Welbl, N.~F. Liu, and M.~Gardner.
+\newblock Crowdsourcing multiple choice science questions.
+\newblock In \emph{EMNLP Workshop on Teaching NLP}, 2017.
+
+\bibitem[Wu et~al.(2024)]{wu2024physicslm}
+J.~Wu, M.~Li, Y.~Chen, B.~Li, X.~Lin, and K.~Q. Weinberger.
+\newblock Physics of language models: Part 3.1, knowledge storage and extraction.
+\newblock In \emph{ICML}, 2024.
+
+\bibitem[Yin et~al.(2023)]{yin2023politeness}
+J.~Yin, B.~Hou, M.~Sachan, and R.~Cotterell.
+\newblock Should you be rude to your LLM? The effect of politeness on performance.
+\newblock \emph{arXiv:2306.10226}, 2023.
+
+\bibitem[Zhang et~al.(2020)]{zhang2020bertscore}
+T.~Zhang, V.~Kishore, F.~Wu, K.~Q. Weinberger, and Y.~Artzi.
+\newblock BERTScore: Evaluating text generation with BERT.
+\newblock In \emph{ICLR}, 2020.
+
+\bibitem[Zheng et~al.(2024)]{zheng2024judging}
+L.~Zheng, W.-L. Chiang, Y.~Sheng, S.~Zhuang, Z.~Wu, Y.~Zhuang,
+Z.~Lin, Z.~Li, D.~Li, E.~Xing, H.~Zhang, J.~Gonzalez, and I.~Stoica.
+\newblock Judging LLM-as-a-judge with MT-Bench and Chatbot Arena.
+\newblock In \emph{NeurIPS}, 2024.
+
+\bibitem[Shi et~al.(2022)]{shi2022language}
+F.~Shi, M.~Suzgun, M.~Freitag, X.~Wang, S.~Srivats, S.~Vosoughi,
+H.~W. Chung, Y.~Tay, S.~Ruder, D.~Zhou, D.~Das, and J.~Wei.
+\newblock Language models are multilingual chain-of-thought reasoners.
+\newblock In \emph{ICLR}, 2023.
+
+\bibitem[Zhou et~al.(2023)]{zhou2023leastmost}
+D.~Zhou, N.~Sch\"{a}rli, L.~Hou, J.~Wei, N.~Scales, X.~Wang,
+D.~Schuurmans, C.~Cui, O.~Bousquet, Q.~Le, and E.~Chi.
+\newblock Least-to-most prompting enables complex reasoning in large language
+  models.
+\newblock In \emph{ICLR}, 2023.
+
+\end{thebibliography}
+
+%% ================================================================
+%%  APPENDICES
+%% ================================================================
+\onecolumn
+\appendix
+
+\section{Full Prompt Templates (P1–P9)}
+\label{app:prompts}
+
+Below are the exact prompt templates used in all experiments.
+\texttt{[QUESTION]} is a placeholder for the physics problem.
+System prompts are shown in \textbf{bold}; user-turn content in plain text.
+
+\begin{description}[leftmargin=2em, itemsep=6pt]
+
+\item[\textbf{P1 – Zero-shot bare}]\mbox{}\\
+  \textit{System:} (none)\\
+  \textit{User:} \verb|[QUESTION]|
+
+\item[\textbf{P2 – Zero-shot instructed}]\mbox{}\\
+  \textit{System:} (none)\\
+  \textit{User:}
+  \begin{verbatim}
+Answer the following physics question clearly and concisely.
+[QUESTION]
+  \end{verbatim}
+
+\item[\textbf{P3 – Role priming}]\mbox{}\\
+  \textit{System:}
+  \begin{verbatim}
+You are an expert physicist with deep knowledge of classical
+mechanics, thermodynamics, and fluid dynamics.
+  \end{verbatim}
+  \textit{User:} \verb|[QUESTION]|
+
+\item[\textbf{P4 – Role + step instruction}]\mbox{}\\
+  \textit{System:} (same as P3)\\
+  \textit{User:}
+  \begin{verbatim}
+Think step by step before giving your final answer.
+[QUESTION]
+  \end{verbatim}
+
+\item[\textbf{P5 – Conservation law citation}]\mbox{}\\
+  \textit{System:} (same as P3)\\
+  \textit{User:}
+  \begin{verbatim}
+REMINDER: The relevant conservation laws are:
+  - Conservation of energy: E_total = KE + PE = constant
+  - Conservation of linear momentum: sum(F_ext) = dp/dt
+  - Conservation of mass: d(rho)/dt + div(rho*v) = 0
+
+Think step by step, referencing these laws where appropriate.
+[QUESTION]
+  \end{verbatim}
+
+\item[\textbf{P6 – Dimensional analysis scaffold}]\mbox{}\\
+  \textit{System:} (same as P3)\\
+  \textit{User:}
+  \begin{verbatim}
+Step 1: Identify all relevant physical quantities, their
+        symbols, and SI units.
+Step 2: Check dimensional consistency of your equations.
+Step 3: Solve the problem.
+
+[QUESTION]
+  \end{verbatim}
+
+\item[\textbf{P7 – Physics chain-of-thought (CoT)}]\mbox{}\\
+  \textit{System:} (same as P3)\\
+  \textit{User:}
+  \begin{verbatim}
+Solve this physics problem using the following structured approach:
+
+STEP 1 – Identify Laws: State which physical law(s) or
+  principle(s) govern this system (e.g., Newton's second law,
+  conservation of energy, continuity equation).
+
+STEP 2 – Write Equations: Express the relevant equations in
+  symbolic form. Check units.
+
+STEP 3 – Solve: Substitute known values, simplify, and compute
+  the numerical answer with units.
+
+FINAL ANSWER: State your answer clearly on the last line.
+
+[QUESTION]
+  \end{verbatim}
+
+\item[\textbf{P8 – Lagrangian formulation cue}]\mbox{}\\
+  \textit{System:} (same as P3)\\
+  \textit{User:} (same as P7, plus the following appended paragraph)
+  \begin{verbatim}
+Where helpful, define the system's generalized coordinates q_i,
+express the kinetic energy T and potential energy V, form the
+Lagrangian L = T - V, and derive the equations of motion via
+the Euler-Lagrange equations:
+  d/dt(dL/dq_dot_i) - dL/dq_i = Q_i
+where Q_i are any non-conservative generalized forces.
+  \end{verbatim}
+
+\item[\textbf{P9 – Full Physics-Informed CoT}]\mbox{}\\
+  \textit{System:}
+  \begin{verbatim}
+You are a world-class physicist and science educator. You reason
+carefully about physical systems, always checking conservation laws,
+dimensional consistency, and physical plausibility of your answers.
+  \end{verbatim}
+  \textit{User:}
+  \begin{verbatim}
+Before solving, study this analogical example from a different domain:
+
+[EXAMPLE]
+A 0.5 kg pendulum of length 1 m is released from 30 degrees.
+  Step 1 – Law: Conservation of energy (no friction).
+  Step 2 – Equations: mgh = (1/2)mv^2; h = L(1 - cos theta)
+           => v = sqrt(2gL(1 - cos(30 deg))) = sqrt(2*9.8*1*0.134) = 1.62 m/s
+  Step 3 – Answer: 1.62 m/s at the lowest point.
+
+Now solve the following using the same structured approach (Steps 1-3),
+applying Lagrangian mechanics if multi-body, and verify your answer
+against conservation of energy and momentum.
+
+[QUESTION]
+  \end{verbatim}
+
+\end{description}
+
+\section{Validation Questionnaire}
+\label{app:questionnaire}
+
+A 14-question Likert survey was distributed to 14 physics MSc/PhD students.
+Respondents rated each of P1–P9 on three dimensions (7-point scale):
+(Q1)~\textit{Clarity of instruction}, (Q2)~\textit{Naturalness of language},
+(Q3)~\textit{Appropriateness of physics-specificity level}.  Mean scores
+are reported in Table~\ref{tab:survey}.
+
+\begin{table}[H]
+  \centering
+  \caption{\textbf{Expert validation survey results} ($n=14$; 7-point Likert,
+           1=very poor, 7=excellent).}
+  \label{tab:survey}
+  \setlength{\tabcolsep}{7pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Prompt} & \textbf{Q1: Clarity} & \textbf{Q2: Naturalness}
+    & \textbf{Q3: Physics-fit} & \textbf{Mean} \\
+    \midrule
+    P1 & 5.9 & 6.5 & 3.2 & 5.2 \\
+    P2 & 6.1 & 6.3 & 3.8 & 5.4 \\
+    P3 & 6.2 & 6.4 & 4.5 & 5.7 \\
+    P4 & 6.3 & 6.2 & 5.1 & 5.9 \\
+    P5 & 6.1 & 6.0 & 5.8 & 6.0 \\
+    P6 & 6.2 & 5.9 & 6.0 & 6.0 \\
+    P7 & 6.4 & 6.1 & 6.3 & 6.3 \\
+    P8 & 6.2 & 5.7 & 6.6 & 6.2 \\
+    P9 & 6.3 & 5.9 & 6.8 & 6.3 \\
+    \midrule
+    \textbf{Mean} & 6.2 & 6.1 & 5.3 & 5.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Raw Data Samples}
+\label{app:samples}
+
+Three representative items from PhysReason-800 are shown below.
+
+\begin{description}[itemsep=8pt]
+  \item[T2-Sample-047 (Tier-2, SciQ)]
+    \textbf{Q:} A car of mass 1200 kg accelerates from 0 to 27 m/s in 9 s.
+    What net force acts on it?\\
+    \textbf{GT:} $F = ma = 1200 \times 3 = 3600\,\mathrm{N}$.
+
+  \item[T3-Sample-152 (Tier-3, PhysicsQA)]
+    \textbf{Q:} A bullet of mass 10 g travelling at 400 m/s embeds in a
+    stationary block of mass 1 kg on a frictionless surface. What is the
+    block's velocity after impact?\\
+    \textbf{GT:} $v = p_i/(m_1+m_2) = 4/(1.01) \approx 3.96\,\mathrm{m/s}$.
+
+  \item[T4-Sample-211 (Tier-4, SimVignette)]
+    \textbf{Q:} Two uniform rods, each of mass 2 kg and length 0.8 m, are
+    pinned at one end and released from horizontal. Rod B is attached to the
+    tip of Rod A. Find the angular velocity of Rod A when it is vertical.\\
+    \textbf{GT (Lagrangian):}
+    $T = \tfrac{1}{2}I_A\dot\theta_A^2 + \tfrac{1}{2}I_B\dot\theta_B^2
+    + m_B v_{cm,B}^2$;
+    using conservation of energy and no-slip constraint yields
+    $\dot\theta_A = 3.83\,\mathrm{rad/s}$.
+\end{description}
+
+\section{Code Snippets}
+\label{app:code}
+
+The following Python snippet illustrates the evaluation pipeline.
+
+\begin{verbatim}
+# eval_pipeline.py
+import openai, anthropic, json, numpy as np
+from scipy.stats import wilcoxon
+from statsmodels.stats.multitest import multipletests
+
+MODELS = {
+    "gpt4o": "gpt-4o-2024-11-20",
+    "claude": "claude-3-5-sonnet-20241022",
+    "llama3": "Meta-Llama-3-70B-Instruct",  # via Together AI
+}
+
+def query_model(model_key, system_prompt, user_prompt,
+                temperature=0.0, max_tokens=1024):
+    if model_key.startswith("gpt"):
+        client = openai.OpenAI()
+        resp = client.chat.completions.create(
+            model=MODELS[model_key],
+            temperature=temperature,
+            max_tokens=max_tokens,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user",   "content": user_prompt}
+            ]
+        )
+        return resp.choices[0].message.content
+    elif model_key == "claude":
+        client = anthropic.Anthropic()
+        msg = client.messages.create(
+            model=MODELS[model_key],
+            max_tokens=max_tokens,
+            temperature=temperature,
+            system=system_prompt,
+            messages=[{"role": "user", "content": user_prompt}]
+        )
+        return msg.content[0].text
+    # ... (together AI for open models)
+
+def run_wilcoxon_matrix(scores_matrix):
+    """
+    scores_matrix: shape (n_prompts, n_instances)
+    Returns: p_matrix (n_prompts x n_prompts) after Holm-Bonferroni
+    """
+    n = scores_matrix.shape[0]
+    raw_p = np.ones((n, n))
+    pairs = []
+    for i in range(n):
+        for j in range(i+1, n):
+            _, p = wilcoxon(scores_matrix[i], scores_matrix[j],
+                            alternative='greater')
+            raw_p[i, j] = p
+            pairs.append((i, j, p))
+    # Holm-Bonferroni correction
+    all_p = [x[2] for x in pairs]
+    _, corrected, _, _ = multipletests(all_p, method='holm')
+    for k, (i, j, _) in enumerate(pairs):
+        raw_p[i, j] = corrected[k]
+    return raw_p
+
+if __name__ == "__main__":
+    with open("physreason800.json") as f:
+        dataset = json.load(f)
+    # ... (full pipeline in repo)
+\end{verbatim}
+
+Full code, all data, and random seeds are available at
+\href{https://github.com/nouniiefhizuf/pild-evaluation}{\texttt{github.com/nouniiefhizuf/pild-evaluation}}.
+
+\end{document}

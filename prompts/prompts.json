@@ -1,0 +1,38 @@
+{
+  "P1": {
+    "system": null,
+    "user": "[QUESTION]"
+  },
+  "P2": {
+    "system": null,
+    "user": "Answer the following physics question clearly and concisely.\n\n[QUESTION]"
+  },
+  "P3": {
+    "system": "You are an expert physicist with deep knowledge of classical mechanics, thermodynamics, and fluid dynamics.",
+    "user": "[QUESTION]"
+  },
+  "P4": {
+    "system": "You are an expert physicist with deep knowledge of classical mechanics, thermodynamics, and fluid dynamics.",
+    "user": "Think step by step before giving your final answer.\n\n[QUESTION]"
+  },
+  "P5": {
+    "system": "You are an expert physicist with deep knowledge of classical mechanics, thermodynamics, and fluid dynamics.",
+    "user": "REMINDER: The relevant conservation laws are:\n- Conservation of energy: E_total = KE + PE = constant\n- Conservation of linear momentum: sum(F_ext) = dp/dt\n- Conservation of mass: d(rho)/dt + div(rho*v) = 0\n\nThink step by step, referencing these laws where appropriate.\n\n[QUESTION]"
+  },
+  "P6": {
+    "system": "You are an expert physicist with deep knowledge of classical mechanics, thermodynamics, and fluid dynamics.",
+    "user": "Step 1: Identify all relevant physical quantities, their symbols, and SI units.\nStep 2: Check dimensional consistency of your equations.\nStep 3: Solve the problem.\n\n[QUESTION]"
+  },
+  "P7": {
+    "system": "You are an expert physicist with deep knowledge of classical mechanics, thermodynamics, and fluid dynamics.",
+    "user": "Solve this physics problem using the following structured approach:\n\nSTEP 1 - Identify Laws: State which physical law(s) or principle(s) govern this system (e.g., Newton's second law, conservation of energy, continuity equation).\n\nSTEP 2 - Write Equations: Express the relevant equations in symbolic form. Check units.\n\nSTEP 3 - Solve: Substitute known values, simplify, and compute the numerical answer with units.\n\nFINAL ANSWER: State your answer clearly on the last line.\n\n[QUESTION]"
+  },
+  "P8": {
+    "system": "You are an expert physicist with deep knowledge of classical mechanics, thermodynamics, and fluid dynamics.",
+    "user": "Solve this physics problem using the following structured approach:\n\nSTEP 1 - Identify Laws: State which physical law(s) or principle(s) govern this system (e.g., Newton's second law, conservation of energy, continuity equation).\n\nSTEP 2 - Write Equations: Express the relevant equations in symbolic form. Check units.\n\nSTEP 3 - Solve: Substitute known values, simplify, and compute the numerical answer with units.\n\nFINAL ANSWER: State your answer clearly on the last line.\n\nWhere helpful, define the system's generalized coordinates q_i, express the kinetic energy T and potential energy V, form the Lagrangian L = T - V, and derive the equations of motion via the Euler-Lagrange equations:\n  d/dt(dL/dq_dot_i) - dL/dq_i = Q_i\nwhere Q_i are any non-conservative generalized forces.\n\n[QUESTION]"
+  },
+  "P9": {
+    "system": "You are a world-class physicist and science educator. You reason carefully about physical systems, always checking conservation laws, dimensional consistency, and physical plausibility of your answers.",
+    "user": "Before solving, study this analogical example from a different domain:\n\n[EXAMPLE]\nA 0.5 kg pendulum of length 1 m is released from 30 degrees.\n  Step 1 - Law: Conservation of energy (no friction).\n  Step 2 - Equations: mgh = (1/2)mv^2; h = L(1 - cos theta)\n           => v = sqrt(2gL(1 - cos(30 deg))) = sqrt(2*9.8*1*0.134) = 1.62 m/s\n  Step 3 - Answer: 1.62 m/s at the lowest point.\n\nNow solve the following using the same structured approach (Steps 1-3), applying Lagrangian mechanics if multi-body, and verify your answer against conservation of energy and momentum.\n\n[QUESTION]"
+  }
+}
